@@ -881,7 +881,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.0";
+const VERSION = "11.1";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -2522,7 +2522,15 @@ function alignMk(b) {                                            // 같은 조�
   b.querySelectorAll(".art").forEach((a) => {
     const mk = a.querySelectorAll(".ln>.mk"); if (mk.length < 2) return;
     const by = {}; mk.forEach((m) => { const ln = m.parentElement, lv = (ln.className.match(/\bl(\d)\b/) || [])[1] || "0"; (by[lv] = by[lv] || []).push([m, em(m.textContent)]); });
-    Object.values(by).forEach((g) => { const mx = Math.max(...g.map((x) => x[1])), mn = Math.min(...g.map((x) => x[1])); if (mx - mn > .3) g.forEach((x) => (x[0].style.minWidth = mx.toFixed(2) + "em")); });
+    Object.values(by).forEach((g) => {                           // '12의2.' 같은 긴 번호가 있는 곳(앞뒤 한 줄 포함)만 맞춘다 — 나머지 짧은 번호는 원래 간격
+      let i = 0;
+      while (i < g.length) {
+        if (g[i][0].textContent.indexOf("의") < 0) { i++; continue; }
+        let j = i; while (j + 1 < g.length && g[j + 1][0].textContent.indexOf("의") >= 0) j++;
+        const lo = Math.max(0, i - 1), hi = Math.min(g.length - 1, j + 1), cl = g.slice(lo, hi + 1), mx = Math.max(...cl.map((x) => x[1]));
+        cl.forEach((x) => (x[0].style.minWidth = mx.toFixed(2) + "em")); i = j + 1;
+      }
+    });
   });
 }
 function expcPaint(b, d) {                                      // 법령해석례 본문: 개요 칩·소제목 아이콘·회답 강조(글자 위치는 그대로라 형광펜·메모가 맞는다)
