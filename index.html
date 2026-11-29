@@ -127,8 +127,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0}
 a.c.dg{border-bottom-style:dotted;color:var(--acc-d)}
 a.c{color:color-mix(in srgb,var(--link) 72%,var(--text));font-weight:inherit;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--link) 28%,transparent);cursor:pointer;transition:color .1s,border-color .1s,background .1s}
 a.c:hover{color:var(--link);border-bottom-color:var(--link);background:color-mix(in srgb,var(--link) 8%,transparent);border-radius:2px}
-.ah{display:flex;gap:6px;align-items:flex-start}
-.ah .ln{flex:1}
+.ah{position:relative}
+.ah .ln::before{content:"";float:right;width:40px;height:34px}.ah:has(.chb) .ln::before{width:76px}
+.ah .fv,.ah .chb{position:absolute;top:0;right:0}.ah:has(.chb) .fv{right:36px}
+@media (min-width:900px){.ah .ln::before{height:24px}}
 .fv{min-width:34px;height:34px;color:var(--muted);font-size:1.2em}
 .fv.on{color:#E0A800}
 .sheet{position:fixed;left:0;right:0;bottom:0;height:58%;z-index:30;background:var(--surf);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);display:none;flex-direction:column}
@@ -428,7 +430,8 @@ mark.fm{background:var(--hl);color:inherit;border-radius:2px}mark.fc{background:
   #ltabs .lt.lz span{opacity:.6}
   #ltabs .lt.k-tt{--tc:var(--acc)}
   .ltarr{position:fixed;top:0;height:var(--hh);width:24px;z-index:23;display:none;align-items:center;justify-content:center;border:0;padding:0;font-size:1.5em;font-weight:800;line-height:1;color:var(--acc-d);cursor:pointer}
-  .ltarr.on{display:flex}
+  .ltarr.on{display:flex}.ltarr.dis{opacity:.25;pointer-events:none}
+  #ltabs[data-in]{left:calc(var(--lw) + 24px);right:calc(var(--hb) + 24px)}
   #ltL{background:linear-gradient(90deg,var(--bg) 55%,transparent)}#ltR{background:linear-gradient(270deg,var(--bg) 55%,transparent)}
   .ltarr:hover{color:var(--acc)}
   #ltabs .lt.drg{opacity:.35}
@@ -502,6 +505,8 @@ mark.fm{background:var(--hl);color:inherit;border-radius:2px}mark.fc{background:
 #s2tabs button{border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;padding:4px 12px;font-size:.84em;font-weight:700;color:var(--sub);background:var(--surf)}
 #s2tabs button.on{background:var(--acc-soft);color:var(--acc-d);border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
 #doc2.tabs #s2h{top:var(--s2th,33px)}
+#doc2 #s2h.s2h:not(.hint) .nm small{display:none}#s2h .ci{border:0;background:transparent;color:var(--muted);font-size:.95em;padding:0 4px;cursor:pointer;vertical-align:baseline}#s2h .ci:hover{color:var(--acc)}
+.sd-s.sd-e{display:flex;gap:6px;align-items:baseline}.sd-s.sd-e .muted{font-weight:400;font-size:.9em}
 /* 오른쪽 칸 탭·머리줄을 같은 테마색으로: 켜진 탭 = 테마색 꽉 채움, 머리줄 = 옅은 테마색, 둘 사이를 테마색 선으로 이음 */
 #s2tabs{background:var(--surf);border-bottom:2px solid var(--acc);padding:6px 6px 0;margin:0 -2px;gap:4px}
 #s2tabs button{border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-bottom:0;border-radius:8px 8px 0 0;padding:5px 14px;background:color-mix(in srgb,var(--acc) 7%,var(--surf));color:var(--acc-d);font-weight:700;opacity:.85}
@@ -591,7 +596,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 }
 /* ===== v10.71 */
 @media (min-width:1000px){
-  #ltabs .lt{flex:0 1 auto;min-width:92px;max-width:210px;gap:5px;padding:0 4px 0 8px}
+  #ltabs .lt{flex:0 1 auto;min-width:120px;max-width:210px;gap:5px;padding:0 4px 0 8px}
   #ltabs .lt i.lk{background:color-mix(in srgb,var(--tc) 13%,var(--surf));color:var(--tc);font-size:.72em;padding:0 4px;line-height:1.5;border:1px solid color-mix(in srgb,var(--tc) 30%,transparent)}
   #ltabs .lt:not(.on) b{width:0;padding:1px 0;overflow:hidden;opacity:0;margin-left:-4px}
   #ltabs .lt:hover b,#ltabs .lt.on b{width:auto;padding:1px 5px;opacity:.6;margin-left:0}
@@ -874,7 +879,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "10.125";
+const VERSION = "10.129";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -2050,7 +2055,7 @@ function saveTabs() {
   try {
     const sc = (t) => (t.d === cur.doc ? $("#doc").scrollTop : t.scroll || 0);
     const sa = (t) => (t.d === cur.doc ? scrollAnchor() || t.sa : t.sa) || null;
-    LS.set("lv_tabs", JSON.stringify({ tt: TTTABS.map((x) => ({ b: x.base, i: x.i || 0 })), ta: cur.view === "tt" ? TTCUR : -1, a: ltabs.findIndex((t) => t.d === cur.doc), t: ltabs.map((t) => ({ k: t.d.kind || "law", m: t.d.rawmst || (t.d.kind === "law" || !t.d.kind ? t.d.mst : "") || null, n: t.d.name, d: t.d.date || "", s: Math.round(sc(t)), sa: sa(t) })) }));
+    LS.set("lv_tabs", JSON.stringify({ o: tabOrder().filter((x) => x !== SUMTAB).map((x) => ltabs.includes(x) ? "L" + ltabs.indexOf(x) : "T" + TTTABS.indexOf(x)), tt: TTTABS.map((x) => ({ b: x.base, i: x.i || 0 })), ta: cur.view === "tt" ? TTCUR : -1, a: ltabs.findIndex((t) => t.d === cur.doc), t: ltabs.map((t) => ({ k: t.d.kind || "law", m: t.d.rawmst || (t.d.kind === "law" || !t.d.kind ? t.d.mst : "") || null, n: t.d.name, d: t.d.date || "", s: Math.round(sc(t)), sa: sa(t) })) }));
   } catch (e) {}
 }
 let saveTm = null;
@@ -2109,6 +2114,7 @@ async function restoreTabs() {                                   // 시작: 탭�
       paintLTabs();
       if (s.ta >= 0 && s.ta < TTTABS.length) await showTTTab(s.ta);
     }
+    if (Array.isArray(s.o)) { TORD = s.o.map((k) => (k[0] === "L" ? ltabs : TTTABS)[+String(k).slice(1)]).filter(Boolean); paintLTabs(); }   // 섞어 놓은 탭 순서 되살리기
   } finally { tabRestoring = false; saveTabs(); }
 }
 async function loadLTab(i, msg) {                                 // 아직 안 받은 탭(이름만 있는 탭)을 받아 그 자리에서 연다
@@ -2161,9 +2167,13 @@ function paintLTabs() {
   const ttH = (x, j) => '<div class="lt k-tt' + (cur.view === "tt" && j === TTCUR ? " on" : "") + '" data-tt="' + j + '" title="3단 비교 — ' + esc(x.base) + '"><i class="lk">3단</i><span>' + esc(x.base) + '</span><b data-xt="' + j + '">✕</b></div>';
   const smH = '<div class="lt sm' + (SUMACT ? " on" : "") + '" data-s="1" title="검색 요약"><span>🔎 ‘' + esc(SUMTAB ? SUMTAB.q : "") + '’ 검색 요약</span><b data-xs="1">✕</b></div>';
   bar.innerHTML = tabOrder().map((o) => o === SUMTAB ? smH : TTTABS.includes(o) ? ttH(o, TTTABS.indexOf(o)) : tabH(o, ltabs.indexOf(o))).join("");
-  const arrows = () => { const L = $("#ltL"), R = $("#ltR"); if (!L) return; const r = bar.getBoundingClientRect(), ov = bar.scrollWidth > bar.clientWidth + 2;
-    L.style.left = r.left + "px"; R.style.left = r.right - 24 + "px"; L.classList.toggle("on", ov && bar.scrollLeft > 2); R.classList.toggle("on", ov && bar.scrollLeft < bar.scrollWidth - bar.clientWidth - 2); };
-  bar.__arr = arrows; setTimeout(arrows, 0);
+  const arrows = () => { const L = $("#ltL"), R = $("#ltR"); if (!L) return; const ov = bar.scrollWidth > bar.clientWidth + (bar.dataset.in ? 48 : 0) + 2;
+    if (!!bar.dataset.in !== ov) { if (ov) bar.dataset.in = "1"; else delete bar.dataset.in; }          // 넘치면 양끝에 단추 자리를 비워 탭 글자를 가리지 않게
+    const r = bar.getBoundingClientRect();
+    L.style.left = r.left - (ov ? 24 : 0) + "px"; R.style.left = r.right + "px";
+    L.classList.toggle("on", ov); R.classList.toggle("on", ov);
+    L.classList.toggle("dis", ov && bar.scrollLeft <= 2); R.classList.toggle("dis", ov && bar.scrollLeft >= bar.scrollWidth - bar.clientWidth - 2); };
+  bar.__arr = arrows; arrows(); setTimeout(arrows, 0);
   const onT = bar.querySelector(".lt.on");                          // 지금 보는 탭이 가려져 있으면 보이는 곳으로
   if (onT) { const l = onT.offsetLeft, r = l + onT.offsetWidth; if (l < bar.scrollLeft) bar.scrollLeft = Math.max(0, l - 8); else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r - bar.clientWidth + 8; }
   bar.querySelectorAll(".lt[data-i]").forEach((el) => (el.oncontextmenu = (e) => {
@@ -2317,7 +2327,9 @@ const jl = (n, b) => "제" + n + "조" + (b ? "의" + b : "");
 function csPaint() {
   if (!SPLIT || SPLIT.mode !== "cite") return;
   const a = cur.doc && cur.doc.arts[CS.key];
-  $("#s2h").innerHTML = '<span class="nm"><b>' + (a ? esc(a.label) : "—") + '</b>에서 인용한 조문' + (CS.list.length ? ' <span class="ct">' + CS.list.length + "곳</span>" : "") + '<small>왼쪽 조문 본문에서 「제○조」「법 제○조」로 가리킨 조문입니다. 왼쪽을 넘기면 따라 바뀝니다.</small></span><button id="s2Pin" class="' + (CS.pin ? "on" : "") + '" title="지금 내용으로 고정(왼쪽을 넘겨도 바뀌지 않음)">' + (CS.pin ? "📌 고정됨" : "📌 고정") + '</button><button id="s2Pick" title="다른 법령을 오른쪽에 나란히 보기">다른 법령 ▾</button><button id="s2X" title="인용 칸 닫기">닫기</button>';
+  $("#s2h").classList.toggle("hint", citeHint);
+  $("#s2h").innerHTML = '<span class="nm"><b>' + (a ? esc(a.label) : "—") + '</b>에서 인용한 조문' + (CS.list.length ? ' <span class="ct">' + CS.list.length + "곳</span>" : "") + '<button id="s2Info" class="ci" title="이 칸 설명 보기·숨기기">ⓘ</button><small>왼쪽 조문 본문에서 「제○조」「법 제○조」로 가리킨 조문입니다. 왼쪽을 넘기면 따라 바뀝니다.</small></span><button id="s2Pin" class="' + (CS.pin ? "on" : "") + '" title="지금 내용으로 고정(왼쪽을 넘겨도 바뀌지 않음)">' + (CS.pin ? "📌 고정됨" : "📌 고정") + '</button><button id="s2Pick" title="다른 법령을 오른쪽에 나란히 보기">다른 법령 ▾</button><button id="s2X" title="인용 칸 닫기">닫기</button>';
+  $("#s2Info").onclick = () => { citeHint = !citeHint; $("#s2h").classList.toggle("hint", citeHint); };
   let h = CS.top ? csCard(CS.top, "t", true) : "";
   if (!CS.list.length) h += '<div class="empty" style="padding:30px 10px">' + (a ? esc(a.label) + " 에는 다른 조문 인용이 없습니다." : "왼쪽에서 조문을 보면, 그 조문이 인용한 조문이 여기에 나옵니다.") + "</div>";
   CS.list.forEach((it, i) => (h += csCard(it, i, false)));
@@ -2800,6 +2812,7 @@ async function fillCiteTitles(S, d, key) {            // 인용 조문 옆에 �
   if (!r || sideKey !== key) return;
   els.forEach((el, i) => { if (r[i]) el.textContent = r[i]; });
 }
+let citeHint = !LS.get("lv_cthint", 0); LS.set("lv_cthint", 1);        // 인용 칸 설명은 처음 한 번만 펼쳐 두고, 그 뒤엔 ⓘ를 눌러야 보임
 function paintSide() {
   const S = $("#side"), d = cur.doc;
   if (!d || !sideKey || !d.arts[sideKey]) { S.innerHTML = '<div class="sd-h">인용 정리</div><div class="empty" style="padding:20px 4px;font-size:.9em">본문의 조문을 누르면 그 조문이 인용한 조문과<br>위임 조문이 여기에 정리됩니다.</div>'; return; }
@@ -2823,9 +2836,8 @@ function paintSide() {
   let ins = "";
   (a.inn || []).forEach((k) => { const x = d.arts[k]; if (x) ins += btn({ law: d.name, n: x.n, b: x.b, ctx: d.mst, self }, esc(x.label + " " + x.title), ""); });
   S.innerHTML = '<div class="sd-h">' + esc(a.label + " " + a.title) + '</div><button class="sd-b" id="sdFav">' + (fav ? "★ 즐겨찾기 해제" : "☆ 이 조문 즐겨찾기") + "</button>" +
-    '<div class="sd-s">인용한 조문 (' + (cs.match(/class="sd-b"/g) || []).length + ")</div>" + (cs || '<div class="muted" style="font-size:.85em">없음</div>') +
-    '<div class="sd-s">이 조문을 인용한 조문 (' + (a.inn || []).length + ")</div>" + (ins || '<div class="muted" style="font-size:.85em">없음</div>') +
-    '<div class="sd-s">위임·관련 규정</div>' + (ds || '<div class="muted" style="font-size:.85em">없음</div>');
+    (!cs && !ins && !ds ? '<div class="muted" style="font-size:.85em;margin-top:10px">이 조문과 이어진 인용·피인용·위임 규정이 없습니다.</div>' :
+    [["인용한 조문 (" + (cs.match(/class="sd-b"/g) || []).length + ")", cs], ["이 조문을 인용한 조문 (" + (a.inn || []).length + ")", ins], ["위임·관련 규정", ds]].map((z) => z[1] ? '<div class="sd-s">' + z[0] + "</div>" + z[1] : '<div class="sd-s sd-e">' + z[0] + ' <span class="muted">없음</span></div>').join(""));
   S.querySelectorAll("button[data-c]").forEach((b) => (b.onclick = () => openCite(CITES[+b.dataset.c], 1)));
   fillCiteTitles(S, d, sideKey);
   $("#sdFav").onclick = () => { toggleFav(d, sideKey); paintSide(); const f = document.querySelector('#docBody .fv[data-fk="' + sideKey + '"]'); if (f) { const on = favIdx(d.kind, d.rawmst, sideKey) >= 0; f.textContent = on ? "★" : "☆"; f.classList.toggle("on", on); } };
@@ -3807,14 +3819,14 @@ if (lastVisitPrev) setTimeout(() => toast(lvText), 1800);
     const vis = list.filter((x) => flt === "all" || x.s === flt);
     if (!vis.length) h += '<div class="sub">해당하는 기기가 없습니다</div>';
     const GR = new Map();                                        // 같은 사람(소속·이름)의 기기를 한 묶음으로
-    vis.forEach((x) => { const sp = splitN(x), k = (isLaw(x) ? "L" : "M") + "|" + orgOf(x) + "|" + sp.nm; if (!GR.has(k)) GR.set(k, { k, nm: sp.nm, org: orgOf(x), law: isLaw(x), it: [] }); GR.get(k).it.push(x); });
+    vis.forEach((x) => { const sp = splitN(x), k = (isLaw(x) ? "L" : "M") + "|" + sp.nm.replace(/\s+/g, ""); if (!GR.has(k)) GR.set(k, { k, nm: sp.nm, orgs: [], law: isLaw(x), it: [] }); const G = GR.get(k), o = orgOf(x); if (o && !G.orgs.includes(o)) G.orgs.push(o); G.it.push(x); });   // 소속을 다르게 적어도(선진/선진엔지니어링) 이름이 같으면 한 사람
     const gl = [...GR.values()]; gl.forEach((G) => G.it.sort((a, b) => last(b) - last(a)));
     gl.sort((a, b) => (b.it.some((x) => x.s === "p") - a.it.some((x) => x.s === "p")) || last(b.it[0]) - last(a.it[0]));
     h = h.replace(/(<div class="sub">[^<]*승인 대기 <b>\d+<\/b>건)/, "$1 · " + gl.length + "명");
     const NOW = Date.now(), nm0 = (G) => G.it.filter((x) => x.s !== "no").length;
     gl.forEach((G, gi) => {
       const okN = G.it.filter((x) => x.s === "ok").length, pN = G.it.filter((x) => x.s === "p").length, noN = G.it.filter((x) => x.s === "no").length, gc = cf && cf.g === G.k;
-      h += '<div class="accG"><b>' + esc(G.nm) + "</b><small>" + (appF === "all" ? (G.law ? "법령 뷰어 · " : "딸깍 지도 · ") : "") + esc(G.org) + " · 기기 " + G.it.length + "대" + (okN ? " · 승인 " + okN : "") + (pN ? " · 대기 " + pN : "") + (noN ? " · 차단 " + noN : "") + "</small>" +
+      h += '<div class="accG"><b>' + esc(G.nm) + "</b><small>" + (appF === "all" ? (G.law ? "법령 뷰어 · " : "딸깍 지도 · ") : "") + esc(G.orgs.join(" / ")) + " · 기기 " + G.it.length + "대" + (okN ? " · 승인 " + okN : "") + (pN ? " · 대기 " + pN : "") + (noN ? " · 차단 " + noN : "") + "</small>" +
         (G.it.length > 1 && !gc ? '<span class="gb">' + (nm0(G) ? '<button type="button" data-ga="no" data-gi="' + gi + '">모두 차단</button>' : "") + '<button type="button" data-ga="del" data-gi="' + gi + '">모두 삭제</button></span>' : "") + "</div>" +
         (gc ? '<div class="accCf"><b>「' + esc(G.nm) + "」 기기 " + (cf.a === "del" ? G.it.length : nm0(G)) + "대를 모두 " + (cf.a === "del" ? "삭제" : "차단") + "할까요?</b>" + (G.it.some((x) => x.id === ID) ? " (지금 쓰는 기기가 들어 있습니다)" : "") + '<div><button type="button" class="btn" data-gcf="y" data-gi="' + gi + '">확인</button><button type="button" class="btn g" data-gcf="n">취소</button></div></div>' : "");
       G.it.forEach((x) => {
