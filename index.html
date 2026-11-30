@@ -218,7 +218,7 @@ a.c:hover{color:var(--link);border-bottom-color:var(--link);background:color-mix
 #ctx div.dz{color:var(--danger)}
 #ctx .mh{font-size:.78em;color:var(--muted);padding:6px 18px 4px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 @media(hover:none){.fgh .sm,#list .card [data-gu],#list .card [data-gd]{display:none}}
-@media(hover:hover){#list .card [data-gu],#list .card [data-gd]{visibility:hidden}#list .card:hover [data-gu],#list .card:hover [data-gd]{visibility:visible}}
+@media(hover:hover){#list .card [data-gu],#list .card [data-gd]{visibility:hidden;position:absolute;top:50%;transform:translateY(-50%);background:var(--surf);border-radius:4px;z-index:2;min-width:20px!important}#list .card [data-gd]{right:26px}#list .card [data-gu]{right:46px}#list .card:hover [data-gu],#list .card:hover [data-gd]{visibility:visible}#list .card:has([data-gu]):hover .in{visibility:hidden}}   /* ▲▼는 올렸을 때만 위에 떠서 보임(평소엔 자리를 안 차지) */
 .fhint{font-size:.78em;color:var(--muted);text-align:center;padding:10px 0 4px}
 @media(hover:hover){.fhint{display:none}}
 mark.fm{background:var(--hl);color:inherit;border-radius:2px}mark.fc{background:#FFAE42;color:#1D2A27}
@@ -458,7 +458,8 @@ mark.fm{background:var(--hl);color:inherit;border-radius:2px}mark.fc{background:
   #list .card[data-ci] .in:empty{display:none}
   #list .card.rc{padding:3px 7px;margin-bottom:2px}
   #list .card[data-ci] .in{white-space:nowrap;flex:0 0 auto;margin:0;font-size:.74em}
-  #list .card[data-ci] .m:has(.revb,.upb){flex-wrap:wrap;row-gap:1px}#list .card[data-ci] .m:has(.revb,.upb) .nm{flex:1 1 100%}#list .card[data-ci] .m:has(.revb,.upb) .in .revb,#list .card[data-ci] .m:has(.revb,.upb) .in .upb{margin-left:0;margin-right:5px}   /* 개정·시행예정 표시가 이름을 가리지 않게 다음 줄로 */
+  #list .card[data-ci] .rd,#list .card[data-ci] .nm .tag .x2{display:none}   /* 좁은 목록: 날짜·'규칙' 글자는 줄여 이름 자리를 넓힘(날짜는 마우스를 올리면 뜸) */
+  #list .card[data-ci]{position:relative}
   #list .card[data-ci] .sm{min-width:18px;height:18px;font-size:.72em;border:0;background:none;color:var(--muted);padding:0}
   #list .card[data-ci] .sm:hover{color:var(--danger)}
   #side .sd-b{font-size:1.04em;padding:5px 8px}
@@ -882,7 +883,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.2";
+const VERSION = "11.3";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1443,10 +1444,10 @@ function revNew(f) {
   const a = digs(r.date), b = digs(f.date);
   return r.rawmst && String(r.rawmst) !== String(f.rawmst) && a && b && a > b ? r : null;
 }
-const revTag0 = (f, i) => { const r = revNew(f); return r ? ' <span class="revb" data-rv="' + i + '" title="눌러서 이전 시행본과 신구 비교">개정 ' + esc(r.date.length === 8 ? r.date.slice(0, 4) + "." + r.date.slice(4, 6) + "." + r.date.slice(6) : r.date) + "</span>" : ""; };
+const revTag0 = (f, i) => { const r = revNew(f); return r ? ' <span class="revb" data-rv="' + i + '" title="' + esc((r.date.length === 8 ? r.date.slice(0, 4) + "." + r.date.slice(4, 6) + "." + r.date.slice(6) : r.date) + ' 개정 — 눌러서 이전 시행본과 신구 비교') + '">개정<span class="rd"> ' + esc(r.date.length === 8 ? r.date.slice(0, 4) + "." + r.date.slice(4, 6) + "." + r.date.slice(6) : r.date) + "</span></span>" : ""; };
 let UPC = LS.get("lv_upc", { ts: 0, m: {} });
 const todayD = () => { const t = new Date(); return t.getFullYear() + String(t.getMonth() + 1).padStart(2, "0") + String(t.getDate()).padStart(2, "0"); };
-const upTag = (f) => { const u = UPC.m && UPC.m[(f.kind || "law") + "|" + (f.lawname || f.n || "")]; return u && digs(u.date) > todayD() ? ' <span class="upb" title="이미 공포되어 곧 시행되는 개정이 있습니다">시행예정 ' + dfmt(u.date) + "</span>" : ""; };
+const upTag = (f) => { const u = UPC.m && UPC.m[(f.kind || "law") + "|" + (f.lawname || f.n || "")]; return u && digs(u.date) > todayD() ? ' <span class="upb" title="' + dfmt(u.date) + ' 시행 예정 — 이미 공포되어 곧 시행되는 개정이 있습니다">시행예정<span class="rd"> ' + dfmt(u.date) + "</span></span>" : ""; };
 const revTag = (f, i) => revTag0(f, i) + upTag(f);
 const dfmt = (d) => { d = digs(d); return d.length === 8 ? d.slice(0, 4) + "." + d.slice(4, 6) + "." + d.slice(6) : d || "?"; };
 const cmpSeg = (a) => a.map((x) => x[0] === "=" ? esc(x[1]) : x[0] === "-" ? "<del>" + esc(x[1]) + "</del>" : "<ins>" + esc(x[1]) + "</ins>").join("");
@@ -1862,7 +1863,7 @@ function paintFavs() {
   if (!favs.length) { L.innerHTML = '<div class="empty">즐겨찾기가 없습니다.<br>법령 화면 위의 ☆(법령 전체)나<br>조문 옆의 ☆(조문)를 눌러 담으세요.</div>'; return; }
   const gs = favGroups(), gk = gs.map((g) => g.k);
   L.innerHTML = gs.map((g, gi) => {
-    if (g.kind !== "law") return g.it.map((i) => { const f = favs[i]; return '<div class="card" data-ci="' + i + '" title="' + esc(f.lawname + (f.key ? " " + (f.label || "") : "")) + '"><div class="m" data-i="' + i + '"><div class="nm"><span class="tag ' + f.kind + '">' + KIND[f.kind][0] + "</span>" + '<span class="h">' + esc(f.lawname) + '</span></div><div class="in">' + (f.key ? esc(f.label || "") : "") + revTag(f, i) + '</div></div><button class="sm" data-gu="' + gi + '">▲</button><button class="sm" data-gd="' + gi + '">▼</button><button class="sm" data-x="' + i + '">✕</button></div>'; }).join("");
+    if (g.kind !== "law") return g.it.map((i) => { const f = favs[i]; return '<div class="card" data-ci="' + i + '" title="' + esc(f.lawname + (f.key ? " " + (f.label || "") : "")) + '"><div class="m" data-i="' + i + '"><div class="nm"><span class="tag ' + f.kind + '">' + KIND[f.kind][0].replace(/^(행정|자치)(규칙|법규)$/, '$1<span class="x2">$2</span>') + "</span>" + '<span class="h">' + esc(f.lawname) + '</span></div><div class="in">' + (f.key ? esc(f.label || "") : "") + revTag(f, i) + '</div></div><button class="sm" data-gu="' + gi + '">▲</button><button class="sm" data-gd="' + gi + '">▼</button><button class="sm" data-x="' + i + '">✕</button></div>'; }).join("");
     const shut = favClosed.includes(g.k);
     let h = '<div class="fgh" draggable="true" data-g="' + gi + '" title="' + esc(g.b) + '"><span class="ar">' + (shut ? "▸" : "▾") + '</span><span class="gn">' + esc(g.b) + '</span><span class="gc">' + g.it.length + '</span><button class="sm" data-gu="' + gi + '">▲</button><button class="sm" data-gd="' + gi + '">▼</button></div>';
     if (!shut) h += g.it.map((i) => { const f = favs[i]; return '<div class="card fi" data-ci="' + i + '" title="' + esc(f.lawname + (f.key ? " " + (f.label || "") : "")) + '"><div class="m" data-i="' + i + '"><div class="nm">' + favBadge(f.lawname, f.kind) + '<span class="h">' + esc(f.key ? f.label || "" : "법령 전체") + '</span></div><div class="in">' + revTag(f, i) + '</div></div><button class="sm" data-x="' + i + '">✕</button></div>'; }).join("");
