@@ -458,6 +458,7 @@ mark.fm{background:var(--hl);color:inherit;border-radius:2px}mark.fc{background:
   #list .card[data-ci] .in:empty{display:none}
   #list .card.rc{padding:3px 7px;margin-bottom:2px}
   #list .card[data-ci] .in{white-space:nowrap;flex:0 0 auto;margin:0;font-size:.74em}
+  #list .card[data-ci] .m:has(.revb,.upb){flex-wrap:wrap;row-gap:1px}#list .card[data-ci] .m:has(.revb,.upb) .nm{flex:1 1 100%}#list .card[data-ci] .m:has(.revb,.upb) .in .revb,#list .card[data-ci] .m:has(.revb,.upb) .in .upb{margin-left:0;margin-right:5px}   /* 개정·시행예정 표시가 이름을 가리지 않게 다음 줄로 */
   #list .card[data-ci] .sm{min-width:18px;height:18px;font-size:.72em;border:0;background:none;color:var(--muted);padding:0}
   #list .card[data-ci] .sm:hover{color:var(--danger)}
   #side .sd-b{font-size:1.04em;padding:5px 8px}
@@ -881,7 +882,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.1";
+const VERSION = "11.2";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
