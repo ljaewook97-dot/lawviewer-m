@@ -885,7 +885,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.5";
+const VERSION = "11.6";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -3775,7 +3775,8 @@ if (lastVisitPrev) setTimeout(() => toast(lvText), 1800);
   }
   window.LV_ACC = { jp, id: ID, adm: () => lg("accAdm") || "" };      // 즐겨찾기·표시 동기화가 같은 승인 서버를 쓰도록 내어 줌
   let gate = null, poll = 0, tmr = 0, lastP = -1, flt = "all", appF = "law", cf = null, lastRc = 0;
-  const isLaw = (x) => String(x.o || "").indexOf("[법령]") === 0, orgOf = (x) => String(x.o || "").replace(/^\[법령\]\s*/, "");
+  const isLaw = (x) => String(x.o || "").indexOf("[법령]") === 0, isTbl = (x) => String(x.o || "").indexOf("[표삽입]") === 0, orgOf = (x) => String(x.o || "").replace(/^\[(법령|표삽입)\]\s*/, "");
+  const kindOf = (x) => (isLaw(x) ? "law" : isTbl(x) ? "tbl" : "map"), KN = { law: "법령 뷰어", tbl: "표 삽입기", map: "딸깍 지도" };      // 승인 서버 하나를 앱별로 나눠 보기
   const g = (i) => document.getElementById(i);
   const adm = () => lg("accAdm") || "";
   function unlock() { if (gate) { gate.remove(); gate = null; } clearInterval(poll); poll = 0; }
@@ -3824,26 +3825,26 @@ if (lastVisitPrev) setTimeout(() => toast(lvText), 1800);
     if (!adm()) { bx.innerHTML = '<div class="sub">관리자 키를 입력하면 승인 요청을 이 앱에서 승인할 수 있습니다.</div><div style="display:flex;gap:6px"><input id="accK2" type="password" placeholder="관리자 키" style="flex:1;min-width:0"><button class="btn" id="accK2o" type="button">확인</button></div>' + (err ? '<div class="sub">' + esc(err) + "</div>" : "");
       g("accK2o").onclick = () => { const k = g("accK2").value.trim(); if (k) adminLogin(k, (ok) => { if (ok) refresh(); else render(null, "관리자 키가 맞지 않거나 연결하지 못했습니다"); }); }; return; }
     if (list == null) { bx.innerHTML = '<div class="sub">' + esc(err || "") + '</div><button class="btn g" id="accRf" type="button">다시 불러오기</button>'; g("accRf").onclick = refresh; return; }
-    const all = list, lawN = all.filter(isLaw).length, mapN = all.length - lawN, pendLaw = all.filter((x) => isLaw(x) && x.s === "p").length, pendMap = all.filter((x) => !isLaw(x) && x.s === "p").length;
-    badge(pendLaw);
-    list = all.filter((x) => appF === "all" || (appF === "law") === isLaw(x));
+    const all = list, nK = (k) => all.filter((x) => kindOf(x) === k).length, pK = (k) => all.filter((x) => kindOf(x) === k && x.s === "p").length;
+    badge(pK("law") + pK("tbl"));
+    list = all.filter((x) => appF === "all" || kindOf(x) === appF);
     const pend = list.filter((x) => x.s === "p").length;
     const cnt = { all: list.length, p: pend, ok: list.filter((x) => x.s === "ok").length, no: list.filter((x) => x.s === "no").length };
-    let h = '<div class="accF">' + [["law", "법령 뷰어 " + lawN + (pendLaw ? " (대기 " + pendLaw + ")" : "")], ["map", "딸깍 지도 " + mapN + (pendMap ? " (대기 " + pendMap + ")" : "")], ["all", "전체"]].map((f) => '<button type="button" class="' + (appF === f[0] ? "on" : "") + '" data-ap="' + f[0] + '">' + f[1] + "</button>").join("") + "</div>";
+    let h = '<div class="accF">' + [["law", "법령 뷰어 " + nK("law") + (pK("law") ? " (대기 " + pK("law") + ")" : "")], ["tbl", "표 삽입기 " + nK("tbl") + (pK("tbl") ? " (대기 " + pK("tbl") + ")" : "")], ["map", "딸깍 지도 " + nK("map") + (pK("map") ? " (대기 " + pK("map") + ")" : "")], ["all", "전체"]].map((f) => '<button type="button" class="' + (appF === f[0] ? "on" : "") + '" data-ap="' + f[0] + '">' + f[1] + "</button>").join("") + "</div>";
     h += '<div class="sub">' + (err ? esc(err) + " · " : "") + "승인 대기 <b>" + pend + "</b>건 · 승인 <b>" + cnt.ok + "</b>대</div>";
     h += '<div class="accF">' + [["all", "전체"], ["p", "대기"], ["ok", "승인"], ["no", "차단"]].map((f) => '<button type="button" class="' + (flt === f[0] ? "on" : "") + '" data-f="' + f[0] + '">' + f[1] + " " + cnt[f[0]] + "</button>").join("") + "</div>";
     const last = (x) => x.ls || x.t2 || x.t || 0;
     const vis = list.filter((x) => flt === "all" || x.s === flt);
     if (!vis.length) h += '<div class="sub">해당하는 기기가 없습니다</div>';
     const GR = new Map();                                        // 같은 사람(소속·이름)의 기기를 한 묶음으로
-    vis.forEach((x) => { const sp = splitN(x), k = (isLaw(x) ? "L" : "M") + "|" + sp.nm.replace(/\s+/g, ""); if (!GR.has(k)) GR.set(k, { k, nm: sp.nm, orgs: [], law: isLaw(x), it: [] }); const G = GR.get(k), o = orgOf(x); if (o && !G.orgs.includes(o)) G.orgs.push(o); G.it.push(x); });   // 소속을 다르게 적어도(선진/선진엔지니어링) 이름이 같으면 한 사람
+    vis.forEach((x) => { const sp = splitN(x), k = kindOf(x) + "|" + sp.nm.replace(/\s+/g, ""); if (!GR.has(k)) GR.set(k, { k, nm: sp.nm, orgs: [], kd: kindOf(x), it: [] }); const G = GR.get(k), o = orgOf(x); if (o && !G.orgs.includes(o)) G.orgs.push(o); G.it.push(x); });   // 소속을 다르게 적어도(선진/선진엔지니어링) 이름이 같으면 한 사람
     const gl = [...GR.values()]; gl.forEach((G) => G.it.sort((a, b) => last(b) - last(a)));
     gl.sort((a, b) => (b.it.some((x) => x.s === "p") - a.it.some((x) => x.s === "p")) || last(b.it[0]) - last(a.it[0]));
     h = h.replace(/(<div class="sub">[^<]*승인 대기 <b>\d+<\/b>건)/, "$1 · " + gl.length + "명");
     const NOW = Date.now(), nm0 = (G) => G.it.filter((x) => x.s !== "no").length;
     gl.forEach((G, gi) => {
       const okN = G.it.filter((x) => x.s === "ok").length, pN = G.it.filter((x) => x.s === "p").length, noN = G.it.filter((x) => x.s === "no").length, gc = cf && cf.g === G.k;
-      h += '<div class="accG"><b>' + esc(G.nm) + "</b><small>" + (appF === "all" ? (G.law ? "법령 뷰어 · " : "딸깍 지도 · ") : "") + esc(G.orgs.join(" / ")) + " · 기기 " + G.it.length + "대" + (okN ? " · 승인 " + okN : "") + (pN ? " · 대기 " + pN : "") + (noN ? " · 차단 " + noN : "") + "</small>" +
+      h += '<div class="accG"><b>' + esc(G.nm) + "</b><small>" + (appF === "all" ? KN[G.kd] + " · " : "") + esc(G.orgs.join(" / ")) + " · 기기 " + G.it.length + "대" + (okN ? " · 승인 " + okN : "") + (pN ? " · 대기 " + pN : "") + (noN ? " · 차단 " + noN : "") + "</small>" +
         (G.it.length > 1 && !gc ? '<span class="gb">' + (nm0(G) ? '<button type="button" data-ga="no" data-gi="' + gi + '">모두 차단</button>' : "") + '<button type="button" data-ga="del" data-gi="' + gi + '">모두 삭제</button></span>' : "") + "</div>" +
         (gc ? '<div class="accCf"><b>「' + esc(G.nm) + "」 기기 " + (cf.a === "del" ? G.it.length : nm0(G)) + "대를 모두 " + (cf.a === "del" ? "삭제" : "차단") + "할까요?</b>" + (G.it.some((x) => x.id === ID) ? " (지금 쓰는 기기가 들어 있습니다)" : "") + '<div><button type="button" class="btn" data-gcf="y" data-gi="' + gi + '">확인</button><button type="button" class="btn g" data-gcf="n">취소</button></div></div>' : "");
       G.it.forEach((x) => {
@@ -3865,7 +3866,7 @@ if (lastVisitPrev) setTimeout(() => toast(lvText), 1800);
     g("accRf").onclick = refresh; g("accOut").onclick = () => { ls("accAdm", null); clearInterval(tmr); badge(0); g("accSec").hidden = true; render(null); };
   }
   function badge(n) { const b = g("bSet"); if (b) b.classList.toggle("accDot", n > 0); const s = g("accBadge"); if (s) { s.textContent = n; s.hidden = !n; } }
-  function refresh() { jp({ a: "st", id: ID }, () => go(), () => go()); function go() { load((l) => { const p = l.filter((x) => x.s === "p" && isLaw(x)).length; badge(p); if ((p > lastP && lastP >= 0) || (lastP < 0 && p > 0)) toast("승인 요청 " + p + "건이 있습니다 · 설정 → 접속 승인"); lastP = p; render(l); }); } }
+  function refresh() { jp({ a: "st", id: ID }, () => go(), () => go()); function go() { load((l) => { const p = l.filter((x) => x.s === "p" && (isLaw(x) || isTbl(x))).length; badge(p); if ((p > lastP && lastP >= 0) || (lastP < 0 && p > 0)) toast("승인 요청 " + p + "건이 있습니다 · 설정 → 접속 승인"); lastP = p; render(l); }); } }
   function adminInit() { g("accSec").hidden = false; refresh(); clearInterval(tmr); tmr = setInterval(() => { if (!document.hidden) refresh(); }, 30000); }
   // 설정 화면의 버전 글자를 5번 누르면 관리자 칸이 나타납니다(일반 사용자에겐 숨김)
   let taps = 0, tt = 0; g("ver").addEventListener("click", () => { taps++; clearTimeout(tt); tt = setTimeout(() => (taps = 0), 1500); if (taps >= 5) { taps = 0; g("accSec").hidden = false; g("accSec").open = true; render(null); } });
