@@ -713,6 +713,16 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 @media (min-width:1000px) and (max-width:1199px){
   #s2tabs button{padding:5px 3px;font-size:.7em}
 }
+
+/* v11.9 (2026-12-02) 글자 읽기 쉽게: 옅은 보조 글자를 조금 진하게, 너무 작은 표시를 키움, 어두운 테마에서 안 보이던 표시를 고침 */
+:root{--muted:#586761}
+.hver{font-size:.75em;color:var(--sub)}
+#ltabs .lt .lk{font-size:10px!important;font-weight:800}
+#ltabs .lt:not(.on) .lk{color:color-mix(in srgb,var(--tc) 55%,var(--text))!important}
+.tag.fb{font-size:10.5px;color:color-mix(in srgb,currentcolor 50%,var(--text))}
+.fv,.chb.hsb{color:var(--sub)}
+.fv.on{color:#E0A800}
+#toast.err{color:var(--acc-t)}
 </style>
 </head>
 <body>
@@ -909,7 +919,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.8";
+const VERSION = "11.9";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
