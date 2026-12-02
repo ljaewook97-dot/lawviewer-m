@@ -723,6 +723,20 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 .fv,.chb.hsb{color:var(--sub)}
 .fv.on{color:#E0A800}
 #toast.err{color:var(--acc-t)}
+
+/* ===== 2026-12-02 Windows 11 느낌 — 맨 아래에 덧붙인 것이라 지우면 이전 모양으로 돌아갑니다 ===== */
+html{--ffw:"Pretendard","Pretendard Variable","Segoe UI Variable Text","Segoe UI","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+html,body{font-family:var(--ffw)}
+:where(button,select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])){font-family:inherit;border-radius:10px}
+:where(button,[role=button],summary){transition:background-color .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease}
+:where(button):active{transform:scale(.98)}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,currentColor 28%,transparent) transparent}
+@supports not (scrollbar-color:auto){
+ ::-webkit-scrollbar{width:9px;height:9px}
+ ::-webkit-scrollbar-track{background:transparent}
+ ::-webkit-scrollbar-thumb{background:rgba(128,128,128,.4);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+ ::-webkit-scrollbar-thumb:hover{background:rgba(128,128,128,.65);background-clip:padding-box;border:2px solid transparent}
+}
 </style>
 </head>
 <body>
@@ -919,7 +933,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.9";
+const VERSION = "11.10";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
