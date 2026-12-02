@@ -2105,16 +2105,45 @@ def load_adm(oc, mst, name, date="", getter=None):
     return law
 
 
-def ordin_lookup(oc, city, toks, getter=None):
-    """그 시·군 조례에서 toks(낱말)가 들어간 조문을 찾는다 -> {'hits','toks','note','ordname'}"""
-    o = _try_city_ordin(oc, city, getter)
-    if not o:
-        raise LawError("'%s' 도시계획 조례를 찾지 못했습니다(설정의 기본 자치단체를 확인하세요)\n" % city + "\n".join(LAST_ORD_ERR[-3:]))
-    laws = [{"mst": o["mst"], "name": o["name"], "date": o["date"], "law": o["law"]}]
+_ORDIN_FOR = (("국토의 계획", ""), ("건축물관리", "건축물관리"), ("건축", "건축"), ("주차장", "주차장"), ("경관", "경관"), ("도시공원", "도시공원"),
+              ("도시 및 주거환경정비", "도시 및 주거환경정비"), ("도시재생", "도시재생"), ("공동주택", "공동주택"), ("교통영향", "교통영향평가"),
+              ("도로", "도로"), ("산지", "산지"), ("하천", "하천"), ("개발행위", "개발행위"), ("택지개발", "택지개발"), ("농지", "농지"), ("환경영향", "환경영향평가"))
+
+
+def ordin_topic_for(lawname):
+    """지금 보는 법령이 건축법이면 '건축', 주차장법이면 '주차장' … 그 법을 받아 만든 조례 이름의 주제. 국토계획법·모르는 법령은 ''(= 도시계획 조례)"""
+    nm = str(lawname or "")
+    for kw, topic in _ORDIN_FOR:
+        if kw in nm:
+            return topic
+    return ""
+
+
+def ordin_lookup(oc, city, toks, getter=None, lawname=""):
+    """그 시·군 조례에서 toks(낱말)가 들어간 조문을 찾는다. 지금 보는 법령(lawname)에 맞는 조례(건축법 -> 건축 조례)를 먼저 보고, 거기서 못 찾으면 도시계획 조례도 본다 -> {'hits','toks','note','ordname'}"""
+    topic = ordin_topic_for(lawname)
+    os_ = []
+    if topic:
+        o = _try_city_topic(oc, city, topic, getter)
+        if o:
+            os_.append(o)
+    if not os_:
+        o = _try_city_ordin(oc, city, getter)
+        if o:
+            os_.append(o)
+    if not os_:
+        raise LawError("'%s' 조례를 찾지 못했습니다(설정의 기본 자치단체를 확인하세요)\n" % city + "\n".join(LAST_ORD_ERR[-3:]))
+    laws = [{"mst": o["mst"], "name": o["name"], "date": o["date"], "law": o["law"]} for o in os_]
     hits = _grep_laws(laws, toks, False)
+    if not hits and topic:                                   # 그 조례에 없으면 도시계획 조례도 본다
+        o2 = _try_city_ordin(oc, city, getter)
+        if o2 and o2["mst"] != os_[0]["mst"]:
+            laws.append({"mst": o2["mst"], "name": o2["name"], "date": o2["date"], "law": o2["law"]})
+            hits = _grep_laws(laws, toks, False)
     for h in hits:
         h["ord"] = True
-    return {"hits": hits[:80], "toks": toks, "total": len(hits), "searched": [o["name"]], "note": o["name"], "ordname": o["name"]}
+    names = [x["name"] for x in laws]
+    return {"hits": hits[:80], "toks": toks, "total": len(hits), "searched": names, "note": " · ".join(names), "ordname": names[0] if len(names) == 1 or not hits else hits[0].get("lawname") or names[0]}
 
 
 def find_ordin(oc, name, getter=None, exact=False):

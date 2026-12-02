@@ -526,7 +526,7 @@ def list_ordin(oc, mst, key, city=""):
             toks.append(w)
     if not toks:
         toks = _re.findall(r"[가-힣]{2,}", a.get("scan", ""))[:3]
-    r = L.ordin_lookup(oc, city or "고양시", toks, getter)
+    r = L.ordin_lookup(oc, city or "고양시", toks, getter, law.get("refname") if law.get("kind") == "adm" and law.get("refname") else law["name"])
     return _hitres(r, "%s — '%s' 관련 조문" % (r.get("ordname", ""), " ".join(toks)))
 
 
@@ -835,7 +835,7 @@ def tt_ord(oc, base, i, city=""):
             toks.append(w)
     if not toks:
         return {"arts": []}
-    res = L.ordin_lookup(oc, city or "고양시", toks, getter)
+    res = L.ordin_lookup(oc, city or "고양시", toks, getter, tt["laws"][0]["name"] if tt["laws"][0] else base)
     arts, seen = [], set()
     for h in res["hits"]:
         lw = L._LAW_CACHE.get(str(h["mst"]))
