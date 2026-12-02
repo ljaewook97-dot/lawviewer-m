@@ -689,6 +689,21 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 #docBody.expc #a-a{border-left:6px solid var(--acc);border-radius:0 12px 12px 0;background:color-mix(in srgb,var(--acc) 8%,transparent);padding:12px 18px 12px 18px;font-size:1.04em}
 #docBody.expc #a-a .ln{font-weight:600}
 #docBody.expc #a-q .ln:first-child{font-weight:500}
+
+/* v11.7 (2026-12-02) 폰 화면 다듬기 — 맨 아래에 덧붙인 것이라 지우면 이전 모양으로 돌아갑니다 */
+@media (max-width:999px){
+  /* 헤더: 법령 이름을 두 줄까지 보여 주고, 아이콘 간격을 줄이며, 조문을 읽는 중에는 ? 를 숨김(사용법은 홈·⚙ 에서 열림) */
+  .hdr{gap:2px}
+  .hdr .ib{min-width:32px}
+  .hdr .t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.18;font-size:.9em;min-width:5em;overflow:hidden;text-overflow:ellipsis}
+  body:has(#doc.on) #bHelp{display:none}
+  /* 조문 제목 옆 ☆·🔗 단추: 조금 작게 해서 첫 줄이 덜 좁게 꺾이게 */
+  .ah .fv,.ah .chb{min-width:30px;height:30px}
+  .ah:has(.chb) .fv{right:30px}
+  .ah .ln::before,.ah .ln>.mt::before{width:34px}
+  .ah:has(.chb) .ln::before,.ah:has(.chb) .ln>.mt::before{width:62px}
+  .ah .ln:has(>.mk)::before{display:none}
+}
 </style>
 </head>
 <body>
@@ -885,7 +900,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.6";
+const VERSION = "11.7";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
