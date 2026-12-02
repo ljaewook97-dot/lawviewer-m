@@ -704,6 +704,15 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
   .ah:has(.chb) .ln::before,.ah:has(.chb) .ln>.mt::before{width:62px}
   .ah .ln:has(>.mk)::before{display:none}
 }
+
+/* v11.8 (2026-12-02) PC 넓은 화면: 가운데 미리보기 칸 위쪽 탭(인용한 조문·해석례·개정 전후)의 글자가 잘리던 것을 좌우 여백을 줄여 모두 보이게 */
+@media (min-width:1000px){
+  #s2tabs{gap:3px}
+  #s2tabs button{padding:5px 8px;font-size:.8em;white-space:nowrap;flex:0 1 auto;min-width:0}
+}
+@media (min-width:1000px) and (max-width:1199px){
+  #s2tabs button{padding:5px 3px;font-size:.7em}
+}
 </style>
 </head>
 <body>
@@ -900,7 +909,7 @@ b.al,.ln.l0>b:first-child{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.7";
+const VERSION = "11.8";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
