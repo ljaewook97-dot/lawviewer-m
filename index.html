@@ -739,6 +739,21 @@ html,body{font-family:var(--ffw)}
  ::-webkit-scrollbar-thumb{background:rgba(128,128,128,.4);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
  ::-webkit-scrollbar-thumb:hover{background:rgba(128,128,128,.65);background-clip:padding-box;border:2px solid transparent}
 }
+
+/* v11.12 (2026-12-02) PC 넓은 화면 다듬기: 위 줄·검색칸·도구 줄의 모서리와 간격을 맞추고, 올릴 때 부드럽게 반응 */
+@media (min-width:900px){
+ .hdr{box-shadow:0 1px 0 var(--line),0 6px 16px -12px rgba(0,0,0,.35)}
+ .hdr .ib{border-radius:8px;padding-left:9px;padding-right:9px}
+ .hdr .ib:hover{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+ .sbox{gap:6px}
+ .sbox select,.sbox input,.sbox .btn{border-radius:9px}
+ .sbox input:focus,#fq:focus,#gk:focus{outline:2px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:-1px}
+ #dbar .tb{border-radius:8px}
+ #dbar .tb:hover{background:color-mix(in srgb,var(--acc) 12%,var(--surf))}
+ #dbar #fq,#dbar #gk{border-radius:8px}
+ #dbar #gk{min-width:150px}
+ #ltabs .lt{border-radius:8px 8px 0 0}
+}
 </style>
 </head>
 <body>
@@ -935,7 +950,7 @@ html,body{font-family:var(--ffw)}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.11";
+const VERSION = "11.12";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
