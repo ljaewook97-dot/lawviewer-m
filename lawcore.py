@@ -1803,6 +1803,7 @@ def parse_doc_flat(text):
 
     ev, seq = [], {"편": 0, "장": 0, "절": 0}
     last = None
+    seen_codes = set()
     cand = sorted([(m.start(), 0, m) for m in heads] + [(m.start(), 1, m) for m in codes], key=lambda x: (x[0], x[1]))
     for _, is_code, m in cand:                              # 제목과 번호를 글에 나온 순서대로 보며, 지금 어느 장·절 안인지를 기준으로 판단한다
         if not is_code:
@@ -1820,9 +1821,12 @@ def parse_doc_flat(text):
                 ev.append((m.start(), m.end(), "head", "제%d%s" % (n, k)))
             continue
         t = tuple(int(x) for x in m.group("c").split("-"))
+        if re.match(r"\s*(?:과|와|의|에|을|를|은|는|및|또는|이나|에서|으로|부터|까지)(?:\s|$)", text[m.end():m.end() + 4]):
+            continue                                        # '1-2-1. 과 같다'·'1-6-2-1.의 각 검토' 같은 인용(번호 뒤에 바로 토씨)
+        if m.group("c") in seen_codes:
+            continue                                        # 앞에서 이미 나온 번호가 다시 나오면 인용
+        seen_codes.add(m.group("c"))
         if len(t) == 3:
-            if re.match(r"\s*(?:과|와|의|에|을|를|은|는|및|또는|이나)(?:\s|$)", text[m.end():m.end() + 4]):
-                continue                                    # '1-2-1. 과 같다' 같은 인용
             a, b, c = t
             if seq["장"] > 0 and a == seq["장"] and (seq["절"] == 0 or b == seq["절"]):     # 지금 장·절의 번호('4장 1절' 안이면 4-1-N)
                 if last is not None and last[:2] == (a, b):
