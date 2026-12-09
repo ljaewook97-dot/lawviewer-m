@@ -319,6 +319,45 @@ def unit_lines(unit):
     walk(unit.get("항"), "항내용", "호", ho, 1)
     if "호" in unit and not unit.get("항"):
         ho(unit.get("호"))
+    return _resplit_glued(out)
+
+
+_GLUED = re.compile(r"(?:[다음함임]\.|>)(?:[가-하]\.|\d{1,2}\.)")
+
+
+def _resplit_glued(lines):
+    """법제처가 호·목을 한 줄로 이어 붙여 준 조문('… 한다.가. … 나. … 3. … 가. …')을 다시 호·목으로 나눈다.
+    마침표 바로 뒤에 번호가 붙어 있는 줄만, 번호가 차례대로 이어질 때만 나눈다(보통 줄은 그대로)."""
+    out = []
+    for lvl, ln in lines:
+        if lvl not in (1, 2) or len(ln) < 60 or not _GLUED.search(ln):
+            out.append((lvl, ln))
+            continue
+        try:
+            m0 = re.match(r"\s*(\d{1,2})\.", ln) if lvl == 2 else None
+            sp = split_flat_article(ln, int(m0.group(1)) if m0 else 1)
+        except Exception:  # noqa: BLE001
+            out.append((lvl, ln))
+            continue
+        if "항" not in sp and "호" not in sp:
+            out.append((lvl, ln))
+            continue
+        res = []
+        if sp.get("조문내용"):
+            res.append((lvl, sp["조문내용"]))
+
+        def emit_ho(hos, hl):
+            for o in hos or []:
+                res.append((hl, o["호내용"]))
+                for mk in o.get("목", []):
+                    res.append((hl + 1, mk["목내용"]))
+        for h in sp.get("항", []):
+            if h.get("항내용"):
+                res.append((lvl, h["항내용"]))
+            emit_ho(h.get("호"), lvl + 1)
+        if "호" in sp:
+            emit_ho(sp["호"], 2 if lvl == 2 else lvl + 1)
+        out.extend(res)
     return out
 
 
@@ -1685,7 +1724,7 @@ def adm_search(oc, title, lawname="", scan="", typed=None, line="", cite=None, g
 
 _HANG_CH = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"
 _MOK_CH = "가나다라마바사아자차카타파하"
-_MARK = re.compile(r"(?P<h>[①-⑳])|\((?P<p>\d{1,2})\)|(?<![0-9-])(?P<o>\d{1,2})\.(?=\s*[^\s\d.])|(?<![가-힣0-9])(?P<m>[가나다라마바사아자차카타파하])\.(?=[\s「『(])|(?P<m2>[가나다라마바사아자차카타파하])\.(?=[\s「『(])")
+_MARK = re.compile(r"(?P<h>[①-⑳])|\((?P<p>\d{1,2})\)|(?<![0-9-])(?P<o>\d{1,2})\.(?=\s*[^\s\d.]|\s\d)|(?<![가-힣0-9])(?P<m>[가나다라마바사아자차카타파하])\.(?=[\s「『(])|(?P<m2>[가나다라마바사아자차카타파하])\.(?=[\s「『(])")
 
 
 _REF_NOSP = re.compile(r"^(?:[,·)]|(?:의|과|와|및|또는|부터|까지|에도|에서|에|을|를|은|는|이|가|로|으로|도|만|중)(?=[\s,.)·]|$))")
@@ -1702,12 +1741,12 @@ def _is_ref_marker(text, start, end, plen=1):
     return bool(_REF_SP.match(after))
 
 
-def split_flat_article(text):
+def split_flat_article(text, ho_start=1):
     """한 줄로 이어 붙은 행정규칙 조문('① … ② … 1. … 2. … 가. …')을 항·호·목으로 나눈다.
     번호가 차례대로 이어지는 것만(항 ①②…, 호 1.2.…, 목 가.나.…) 표지로 받아들여 '제35조의2.' 같은 우연한 글자에 속지 않는다.
     -> {'조문내용': 머리글, '항': [{'항내용','호':[{'호내용','목':[{'목내용'}]}]}]} (항 없이 호만 있으면 '호')"""
     text = re.sub(r"\s+", " ", str(text or "")).strip()
-    marks, hang, ho, mok, par, sub = [], 0, 1, 0, 1, 1
+    marks, hang, ho, mok, par, sub = [], 0, ho_start, 0, 1, 1
     paren, circ, circ_used = False, 0, False                 # (1)(2)… 밑에서 ①②… 가 새로 시작하면 그 항의 호로 본다
     for m in _MARK.finditer(text):
         if m.group("p"):                                    # (1) (2) … 도 항처럼 차례대로 이어질 때만
