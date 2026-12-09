@@ -1773,11 +1773,16 @@ def split_flat_article(text, ho_start=1):
                 marks.append((m.start(), "o")); ho += 1; mok = 0
         elif m.group("m2") and not m.group("m"):             # 앞 글자와 붙어 버린 목('지방자치단체나. 한국토지주택공사다. …'): 바로 앞이 목이고 차례가 맞을 때만
             lt = m.group("m2")
+            if marks and text[marks[-1][0]:m.start()].count("(") > text[marks[-1][0]:m.start()].count(")"):
+                continue                                                  # 괄호가 아직 안 닫혔으면 그 안의 '…본다.'는 목이 아님
             glued = text[m.end():m.end() + 1] in "「『("                         # 마침표 바로 뒤에 공백 없이 인용부호가 붙음 = 문장 끝이 아니라 붙어 버린 목
             if marks and marks[-1][1] == "m" and _MOK_CH.find(lt) == mok and m.start() > 0 \
-                    and (glued or (m.start() - marks[-1][0] <= 60 and "." not in text[marks[-1][0] + 2:m.start()])) \
+                    and (glued or (m.start() - marks[-1][0] <= 300 and not re.search(r"\.(?:\s|$)|[다음함임]\.", text[marks[-1][0] + 2:m.start()]))) \
                     and not (lt == "다" and text[m.start() - 1] in "하한했할되된될는있없니"):
                 marks.append((m.start(), "m")); mok += 1
+            elif marks and marks[-1][1] == "o" and mok == 0 and lt == "가" and text[m.start() - 1:m.start()] == "다" \
+                    and "각 목" in text[marks[-1][0]:m.start()] and not re.search(r"\.(?:\s|$)", text[marks[-1][0] + 2:m.start()][-30:]):
+                marks.append((m.start(), "m")); mok += 1           # '… 다음 각 목의 기준에 따라 표시할 수 있다가. …' : 호 머리글 끝에 마침표 없이 붙은 첫 목
         else:
             last_h = max([i for i, (_, k) in enumerate(marks) if k == "h"] or [-1])
             if any(k == "o" for _, k in marks[last_h + 1:]) and _MOK_CH.find(m.group("m")) == mok:     # 목은 같은 항 안의 호 밑에서만
