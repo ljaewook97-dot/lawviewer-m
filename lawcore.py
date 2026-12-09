@@ -330,7 +330,7 @@ def _resplit_glued(lines):
     마침표 바로 뒤에 번호가 붙어 있는 줄만, 번호가 차례대로 이어질 때만 나눈다(보통 줄은 그대로)."""
     out = []
     for lvl, ln in lines:
-        if lvl not in (1, 2) or len(ln) < 60 or not _GLUED.search(ln):
+        if lvl not in (1, 2) or not isinstance(ln, str) or len(ln) < 60 or not _GLUED.search(ln):
             out.append((lvl, ln))
             continue
         try:
@@ -2400,6 +2400,11 @@ def load_ordin(oc, mst, name, getter=None):
         if len(ln) > 1 and all(lv == 0 for lv, _ in ln):
             a_["lines"] = [ln[0]] + [((1 if re.match(r"^[①-⑳]|^\(\d+\)", t) else 2 if re.match(r"^\d+(?:의\d+)?\.\s", t) else 3 if re.match(r"^[가나다라마바사아자차카타파하]\.\s", t)
                                        else 4 if re.match(r"^\d+\)\s|^[가나다라마바사아자차카타파하]\)\s", t) else 0), t) for lv, t in ln[1:]]
+    for a_ in law["arts"].values():                    # 호·목이 한 줄로 붙어 온 조문을 호(2., 3.)·목(가., 나.)으로 나눔
+        try:
+            a_["lines"] = _resplit_glued(a_["lines"])
+        except Exception:
+            pass
     law["kind"], law["refname"] = "ordin", ref
     law["annex"] = extract_annex(d)
     law["reason"] = extract_reason(d)
