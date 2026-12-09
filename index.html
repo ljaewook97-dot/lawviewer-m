@@ -950,7 +950,7 @@ html,body{font-family:var(--ffw)}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.15";
+const VERSION = "11.16";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1202,6 +1202,12 @@ async function doSearch() {
   }
   const r = await call("search", [OC, q], "찾는 중…");
   if (r.open) { try { if (r.open.kind) await openDoc(r.open.kind, r.open.rawmst, r.open.name, r.open.date, r.open.key || undefined); else await openByName(r.open.name, r.open.key || undefined); return; } catch (e) { toast(String(e && e.message || e)); } }
+  if (q.split(/[\s,]+/).filter(Boolean).length >= 2 && (!r.hits.length || /^이름에는 없어서/.test(r.msg || ""))) {      // 낱말이 여럿인데 한 이름에 다 들어 있는 법령이 없으면: 모든 낱말이 든 조문을 찾는다(마지막 낱말만 쓴 것처럼 보이던 이름 검색 대신)
+    try {
+      const k = await call("kw_search", [OC, q, LS.get("lv_city", "고양시")], "이름에 맞는 법령이 없어 모든 낱말로 조문을 찾는 중… (처음엔 법령을 받느라 오래 걸립니다)");
+      if (k.hits && k.hits.length) { hitNote = "이름에 맞는 법령이 없어 모든 낱말(" + (k.toks || []).join(" · ") + ")로 조문을 찾았습니다 · " + k.total + "건 · " + (k.note || ""); hits = k.hits; hitToks = k.toks || []; setTab("r"); return; }
+    } catch (e) {}
+  }
   hits = r.hits; hitNote = r.msg || ""; hitToks = []; setTab("r");
   if (!hits.length) $("#list").innerHTML = '<div class="empty">' + esc(r.msg || "찾은 것이 없습니다.") + "</div>";
 }
