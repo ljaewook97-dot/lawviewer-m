@@ -1932,13 +1932,18 @@ def name_search(oc, q, getter=None):
     norm = lambda x: re.sub(r"[\sㆍ·]", "", x)
     nt = [norm(t) for t in toks]
 
-    def run(target, keyname):
-        try:
-            d = _get("lawSearch.do", {"OC": oc, "target": target, "type": "JSON", "query": q, "display": 30}, getter)
-        except Exception:  # noqa: BLE001
-            return []
+    def run(target, keyname):                                   # 법제처는 한 번에 100건까지, 나머지는 다음 쪽으로 준다 -> 쪽을 넘기며 모은다(최대 4쪽)
         rows = []
-        _dicts_with(d, keyname, rows)
+        for pg in range(1, 5):
+            try:
+                d = _get("lawSearch.do", {"OC": oc, "target": target, "type": "JSON", "query": q, "display": 100, "page": pg}, getter)
+            except Exception:  # noqa: BLE001
+                break
+            part = []
+            _dicts_with(d, keyname, part)
+            rows += part
+            if len(part) < 100:
+                break
         return rows
     with ThreadPoolExecutor(max_workers=3) as ex:
         f_law = ex.submit(run, "law", "법령명한글")
@@ -1978,7 +1983,7 @@ def name_search(oc, q, getter=None):
         info = " · ".join(x for x in (str(r.get("행정규칙종류") or ""), str(r.get("발령번호") or ""), ("시행 %s.%s.%s" % (dt[:4], dt[4:6], dt[6:8])) if len(dt) == 8 else "") if x)
         add("adm", str(r.get("행정규칙명") or ""), str(r.get("행정규칙일련번호") or ""), "행정규칙 · " + str(r.get("소관부처명") or r.get("발령기관명") or ""), info, str(r.get("시행일자") or ""))
     hits.sort(key=lambda h: h["_rank"])
-    return {"hits": hits[:60], "toks": toks, "total": len(hits), "searched": [], "note": "법령·행정규칙·자치법규 이름", "ordname": "이름"}
+    return {"hits": hits[:800], "toks": toks, "total": len(hits), "searched": [], "note": "법령·행정규칙·자치법규 이름", "ordname": "이름"}
 
 
 _CITY_RE = re.compile(r"^[가-힣]{2,6}[시군구]$")

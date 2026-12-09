@@ -950,7 +950,7 @@ html,body{font-family:var(--ffw)}
 <div id="toast"></div>
 
 <script>
-const VERSION = "11.14";
+const VERSION = "11.15";
 const $ = (s) => document.querySelector(s);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1306,6 +1306,7 @@ function paintRecent(L) {
   L.querySelectorAll(".rc").forEach((c) => (c.onclick = () => { const x = RECENT[+c.dataset.r]; openDoc(x.k, x.m, x.n, x.d); }));
   $("#rcClr").onclick = () => { RECENT = []; LS.set("lv_recent", RECENT); paintRecent(L); };
 }
+let hitShown = 100, hitPgSig = ""; const HPAGE = 100;
 function paintHits() {
   const L = $("#list");
   if (!hits.length) { paintRecent(L); return; }
@@ -1346,13 +1347,19 @@ function paintHits() {
     return;
   }
   h += tierBar(false);
+  { const sg2 = hits.length + "|" + (hits[0] || {}).lawname + "|" + (hits[hits.length - 1] || {}).lawname; if (sg2 !== hitPgSig) { hitPgSig = sg2; hitShown = HPAGE; } }
+  let shown = 0, hidden = 0;
   hits.forEach((x, i) => {
     if (!tierOk(x)) return;
+    if (shown >= hitShown) { hidden++; return; }
+    shown++;
     if (x.kind !== last) { h += '<div class="grp">' + KIND[x.kind][0] + "</div>"; last = x.kind; }
     h += '<div class="card" data-i="' + i + '"><div class="m"><div class="nm"><span class="tag ' + x.kind + '">' + KIND[x.kind][0] + "</span>" + esc(x.lawname) + (x.key ? " " + esc(x.label + " " + x.title) : "") + '</div><div class="in">' + esc((x.short || "").replace(/^[^·]*· ?/, "")) + (x.info || x.snippet ? " · " + esc(x.info || x.snippet) : "") + "</div></div></div>";
   });
+  if (hidden) h += '<button class="btn g" id="hitMore" style="width:100%;margin:8px 0">다음 ' + Math.min(HPAGE, hidden) + '건 더 보기 (' + shown + " / " + (shown + hidden) + ")</button>";
   L.innerHTML = h;
-  L.querySelectorAll("[data-tier]").forEach((b) => (b.onclick = () => { hitTier = b.dataset.tier; paintHits(); }));
+  { const mb = L.querySelector("#hitMore"); if (mb) mb.onclick = () => { hitShown += HPAGE; paintHits(); }; }
+  L.querySelectorAll("[data-tier]").forEach((b) => (b.onclick = () => { hitTier = b.dataset.tier; hitShown = HPAGE; paintHits(); }));
   L.querySelectorAll(".card").forEach((c) => (c.onclick = () => { const x = hits[+c.dataset.i]; x.key ? openHitArt(x) : openDoc(x.kind, x.rawmst, x.lawname, x.date); }));
 }
 let favs = LS.get("lv_favs", []);
