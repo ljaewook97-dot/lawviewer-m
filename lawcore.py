@@ -322,6 +322,33 @@ def unit_lines(unit):
     return _resplit_glued(out)
 
 
+# 호 머리글 바로 뒤에 마침표·쌍점 없이 '가.'가 붙고, 문장 끝 없이 '나.'가 이어 붙는 경우(예: "1. 공공임대주택가. …이상나. …")
+_GLUED_GN = re.compile(r"^(\s*\d{1,2}\.\s*[^.]{2,60}?[가-힣])가\.\s*(.+?[가-힣])나\.\s*(.+)$", re.S)
+
+
+def _split_gn(ln):
+    """호 줄이 '머리말가. …나. …' 꼴이면 [머리말, 가. …, 나. …] 로 나눈다(아니면 None). 다·라…도 차례로 이어 붙은 만큼 처리."""
+    m = _GLUED_GN.match(ln)
+    if not m or re.search(r"[다음함임]\.\s", m.group(1)):
+        return None
+    head, rest = m.group(1), "가. " + m.group(2) + "나. " + m.group(3)
+    parts = [head]
+    cur, want = "", "가"
+    seq = "가나다라마바사아자차카타파하"
+    toks = re.split(r"(?<=[가-힣])(?=[가-하]\.\s?\S)", rest)
+    out, k = [], 0
+    for t in toks:
+        if k < len(seq) and t.startswith(seq[k] + "."):
+            out.append(t.strip()); k += 1
+        elif out:
+            out[-1] += t
+        else:
+            out.append(t)
+    if len(out) < 2:
+        return None
+    return parts + out
+
+
 _GLUED = re.compile(r"(?:[다음함임]\.|>)(?:[가-하]\.|\d{1,2}\.)")
 
 
@@ -330,6 +357,12 @@ def _resplit_glued(lines):
     마침표 바로 뒤에 번호가 붙어 있는 줄만, 번호가 차례대로 이어질 때만 나눈다(보통 줄은 그대로)."""
     out = []
     for lvl, ln in lines:
+        if lvl == 2 and isinstance(ln, str) and not _GLUED.search(ln):
+            g = _split_gn(ln)
+            if g:
+                out.append((lvl, g[0]))
+                out.extend((lvl + 1, x) for x in g[1:])
+                continue
         if lvl not in (1, 2) or not isinstance(ln, str) or len(ln) < 60 or not _GLUED.search(ln):
             out.append((lvl, ln))
             continue
